@@ -1,0 +1,14 @@
+services:
+  remotion:
+    build:
+      context: .
+    working_dir: /app
+    volumes:
+      - ${VIDEO_WORK_DIR:-.}:/work
+    command:
+      - --scenes
+      - /work/scenes.json
+      - --public
+      - /work/public
+      - --out
+      - /work/out/intro.mp4

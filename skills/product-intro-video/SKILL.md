@@ -11,6 +11,15 @@ The screen mode uses one scenes JSON file. The cinematic mode may use a Remotion
 
 Locate this skill's directory from the loaded `SKILL.md`. Install its dependencies once with `npm install --prefix <skill-dir>` (they stay inside the skill, not the target project). Work in a scratch directory; never commit renders, screenshots, voices or face videos.
 
+For a reproducible Remotion/Chrome/ffmpeg environment, use the bundled Dockerfile. It is generic and does not include Ghost API, S3, tenant, or job-worker code:
+
+```bash
+VIDEO_WORK_DIR=/absolute/path/to/video-work \
+  docker compose -f <skill-dir>/docker-compose.yml run --rm remotion
+```
+
+`VIDEO_WORK_DIR` must contain `scenes.json`, `public/`, and optionally `out/`. The container mounts only that work directory. Build the image with `docker compose -f <skill-dir>/docker-compose.yml build`; CPU rendering is supported and no NVIDIA GPU is required. For cinematic compositions or a custom entrypoint, use the same image with an overridden command and keep the target composition in the scratch work directory.
+
 ## Steps
 
 1. **Choose the visual mode.** Use screen mode for a UI walkthrough. Use cinematic mode for a system/workflow explanation; design the whole-system diagram before writing the part scenes. The scene order and audio must explain the same model. Detailed cinematic guidance: `references/cinematic.md`.
