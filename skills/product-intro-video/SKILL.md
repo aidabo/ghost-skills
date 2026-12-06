@@ -18,7 +18,7 @@ VIDEO_WORK_DIR=/absolute/path/to/video-work \
   docker compose -f <skill-dir>/docker-compose.yml run --rm remotion
 ```
 
-`VIDEO_WORK_DIR` must contain `scenes.json`, `public/`, and optionally `out/`. The container mounts only that work directory. Build the image with `docker compose -f <skill-dir>/docker-compose.yml build`; CPU rendering is supported and no NVIDIA GPU is required. For cinematic compositions or a custom entrypoint, use the same image with an overridden command and keep the target composition in the scratch work directory.
+`VIDEO_WORK_DIR` must contain `scenes.json`, `public/`, and optionally `out/`. The container mounts only that work directory. Set `UID` and `GID` when the host user is not uid/gid 1000 so the output remains writable. Build the image with `docker compose -f <skill-dir>/docker-compose.yml build`; CPU rendering is supported and no NVIDIA GPU is required. This bundled image supports the standard JSON-driven screen mode. A custom cinematic composition needs a separate image or runner that bundles its entrypoint and dependencies; do not assume a mounted TSX file can import the image's `/app/node_modules`.
 
 ## Steps
 

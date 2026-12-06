@@ -3,8 +3,9 @@ services:
     build:
       context: .
     working_dir: /app
+    user: "${UID:-1000}:${GID:-1000}"
     volumes:
-      - ${VIDEO_WORK_DIR:-.}:/work
+      - ${VIDEO_WORK_DIR:?set VIDEO_WORK_DIR}:/work
     command:
       - --scenes
       - /work/scenes.json

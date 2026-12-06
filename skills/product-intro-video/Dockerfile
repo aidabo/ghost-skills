@@ -21,7 +21,6 @@ COPY scripts ./scripts
 COPY references ./references
 COPY examples ./examples
 COPY agents ./agents
-COPY SKILL.md ./.skill/SKILL.md
 
 RUN mkdir -p /work && chown -R node:node /app /work
 USER node
