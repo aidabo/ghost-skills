@@ -26,12 +26,17 @@ def box(text):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--photo", required=True)
-    p.add_argument("--keep", type=box, help="box around the people to keep (default: whole photo)")
+    p.add_argument("--keep", type=box, help="box around the people who agreed (required unless --all-people-agreed)")
+    p.add_argument("--all-people-agreed", action="store_true",
+                   help="send the whole photo: only when everyone in it agreed to appear")
     p.add_argument("--face", type=box, action="append", default=[], help="face box, repeat per person (A, B, ...)")
     p.add_argument("--scale", type=float, default=3.0, help="face enlargement (default 3)")
     p.add_argument("--out-dir", required=True)
     a = p.parse_args()
 
+    if not a.keep and not a.all_people_agreed:
+        p.error("--keep is required (only the people who agreed are sent); "
+                "use --all-people-agreed only when everyone in the photo agreed")
     os.makedirs(a.out_dir, exist_ok=True)
     photo = Image.open(a.photo).convert("RGB")
     keep = a.keep or (0, 0, photo.width, photo.height)

@@ -95,7 +95,12 @@ def backup_existing(out):
     d = os.path.join(os.path.dirname(os.path.abspath(out)), "backup")
     os.makedirs(d, exist_ok=True)
     stem, ext = os.path.splitext(os.path.basename(out))
-    dest = os.path.join(d, f"{stem}-prev-{datetime.datetime.now():%Y%m%d-%H%M%S}{ext}")
+    base = f"{stem}-prev-{datetime.datetime.now():%Y%m%d-%H%M%S}"
+    dest = os.path.join(d, base + ext)
+    n = 2
+    while os.path.exists(dest):  # two runs in the same second must not overwrite a backup
+        dest = os.path.join(d, f"{base}-{n}{ext}")
+        n += 1
     shutil.move(out, dest)
     print("previous version kept:", dest)
 
@@ -155,15 +160,24 @@ def main():
     cmd += ["-i", a.bgm, "-filter_complex", ";\n".join(parts),
             "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "slow", "-crf", "18",
             "-profile:v", "high", "-pix_fmt", "yuv420p", "-r", str(a.fps),
-            "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-t", f"{total:.3f}", "-movflags", "+faststart", a.out]
+            "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-t", f"{total:.3f}", "-movflags", "+faststart"]
 
     print(f"{len(scenes)} scenes, total {total:.2f}s, {w}x{h}")
     if a.dry_run:
-        print(" ".join(cmd))
+        print(" ".join(cmd + [a.out]))
         return
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
+    # write next to the output first; the previous version moves to backup/ only after ffmpeg succeeded
+    stem, ext = os.path.splitext(a.out)
+    tmp = f"{stem}.partial{ext}"
+    try:
+        subprocess.run(cmd + [tmp], check=True)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
     backup_existing(a.out)
-    subprocess.run(cmd, check=True)
+    os.replace(tmp, a.out)
     print("ok", a.out, "-> now run check.py on it")
 
 

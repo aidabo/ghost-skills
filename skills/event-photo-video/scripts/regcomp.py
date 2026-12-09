@@ -12,6 +12,7 @@ The script prints where the edit covers the base. If it does not reach an edge, 
 edge off afterwards (--crop-uncovered does it) rather than leaving a seam.
 """
 import argparse
+import os
 
 from PIL import Image, ImageChops, ImageFilter, ImageStat
 
@@ -88,6 +89,7 @@ def main():
         out = out.crop((cover[0] + 2 if cover[0] else 0, cover[1] + 2 if cover[1] else 0,
                         cover[2] - 2 if cover[2] < base.width else base.width,
                         cover[3] - 2 if cover[3] < base.height else base.height))
+    os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     out.save(a.out)
     print("saved", a.out, out.size)
 

@@ -16,9 +16,11 @@ import base64
 import json
 import mimetypes
 import os
+import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 KEY_NAMES = ("DASHSCOPE_API_KEY", "QWEN_API_KEY")
@@ -68,6 +70,15 @@ def data_url(path):
     mime = mimetypes.guess_type(path)[0] or "image/jpeg"
     with open(path, "rb") as fh:
         return f"data:{mime};base64," + base64.b64encode(fh.read()).decode()
+
+
+def check_api_base(url):
+    """The API key goes to this URL, so only DashScope's own hosts are allowed."""
+    parts = urllib.parse.urlsplit(url)
+    host = (parts.hostname or "").lower()
+    if parts.scheme != "https" or not re.fullmatch(r"dashscope(-[a-z0-9]+)?\.aliyuncs\.com", host):
+        sys.exit(f"--api-base must be a DashScope https endpoint (dashscope*.aliyuncs.com), got host {host or '?'}")
+    return url
 
 
 class Client:
@@ -193,7 +204,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--env-file", action="append", default=[],
                    help="env file holding DASHSCOPE_API_KEY or QWEN_API_KEY (repeatable)")
-    p.add_argument("--base", default=os.environ.get("DASHSCOPE_BASE_URL", DEFAULT_BASE))
+    p.add_argument("--api-base", dest="api_base", default=os.environ.get("DASHSCOPE_BASE_URL", DEFAULT_BASE),
+                   help="DashScope endpoint (https://dashscope*.aliyuncs.com/...). The API key is sent here")
     p.add_argument("--dry-run", action="store_true", help="print the request without images or key; no charge")
     p.add_argument("--force", action="store_true", help="overwrite an existing output")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -225,7 +237,7 @@ def main():
 
     a = p.parse_args()
     env_files = a.env_file + [f for f in os.environ.get("DASHSCOPE_ENV_FILES", "").split(":") if f]
-    client = Client(a.base, env_files)
+    client = Client(check_api_base(a.api_base), env_files)
     {"image": cmd_image, "i2v": cmd_i2v, "edit": cmd_edit}[a.cmd](a, client)
 
 
