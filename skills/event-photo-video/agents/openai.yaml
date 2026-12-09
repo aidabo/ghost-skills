@@ -1,0 +1,3 @@
+interface:
+  display_name: "Event Photo Video"
+  short_description: "Short event videos from real photos (qwen-image + wan i2v + ffmpeg)"
