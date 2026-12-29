@@ -12,4 +12,6 @@ Each installable skill lives in `skills/<skill-name>/` and has a `SKILL.md` entr
 - [`event-photo-video`](skills/event-photo-video/): Make a short event video from real photos: same people in new scenes (qwen-image-2.0 stills, wan2.7-i2v clips), ffmpeg cut in 1920x1080 and 1080x1920 over a BGM segment, never starting or ending on black.
 - [`product-intro-video`](skills/product-intro-video/): Make a narrated screen-introduction video (紹介動画) from app screenshots with Remotion, optional Wan3 lip-sync presenter, loudness normalisation and a frame check.
 
+- [`open-questions-sheet`](skills/open-questions-sheet/): Keep open questions and spec confirmations (確認したいこと) as a concrete Markdown list in docs with an Excel copy for answers (`--copy-to` the user's folder), and copy answers from the Excel back into the Markdown.
+
 To add a skill, create a new package under `skills/`, validate its `SKILL.md`, and add it to this index.
