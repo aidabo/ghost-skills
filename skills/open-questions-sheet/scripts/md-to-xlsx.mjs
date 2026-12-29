@@ -28,6 +28,16 @@ export async function writeWorkbook(markdown, output) {
       // 答えの欄は書いてもらう所なので色を付ける
       if (number > 1 && col === answerCol) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF7CC" } };
     }));
+    // 表の後の文（「確かめてほしいこと」など）を下に 1 行ずつ
+    if (table.notes.length > 0) {
+      sheet.addRow([]);
+      for (const note of table.notes) {
+        const row = sheet.addRow([plainOf(note)]);
+        sheet.mergeCells(row.number, 1, row.number, rows[0].length);
+        row.getCell(1).alignment = { wrapText: true, vertical: "top" };
+        if (/確かめてほしいこと|確認してほしいこと/.test(note)) row.getCell(1).font = { bold: true };
+      }
+    }
   }
   await workbook.xlsx.writeFile(output);
   return tables;

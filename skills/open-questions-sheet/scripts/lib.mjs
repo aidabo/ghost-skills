@@ -31,13 +31,16 @@ export function tablesOf(markdown) {
       return;
     }
     if (!line.trim().startsWith("|")) {
+      // 表の後の文（「確かめてほしいこと」など）も、その表に付ける（Excel だけで答えられるように）
+      const last = out[out.length - 1];
+      if (line.trim() && last && last.heading === heading) last.notes.push(line.trim());
       current = null;
       return;
     }
     const cells = rawCellsOf(line);
     if (isDivider(cells)) return;
     if (!current) {
-      current = { heading, header: cells, rows: [] };
+      current = { heading, header: cells, rows: [], notes: [] };
       out.push(current);
       return;
     }
@@ -50,8 +53,10 @@ export function tablesOf(markdown) {
 export function sheetNameOf(heading, used) {
   const base = heading.replace(/[\\/?*[\]:]/g, "").trim() || "表";
   let name = base.slice(0, 31);
-  let n = 2;
-  while (used.has(name)) name = `${base.slice(0, 26)} (${n++})`;
+  for (let n = 2; used.has(name); n++) {
+    const suffix = ` (${n})`;
+    name = base.slice(0, 31 - suffix.length) + suffix;
+  }
   used.add(name);
   return name;
 }
