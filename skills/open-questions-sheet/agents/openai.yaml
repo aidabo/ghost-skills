@@ -1,0 +1,3 @@
+interface:
+  display_name: "Open questions sheet"
+  short_description: "Keep a Markdown question list with an Excel copy for answers"
