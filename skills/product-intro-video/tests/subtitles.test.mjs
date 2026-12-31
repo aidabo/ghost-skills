@@ -32,6 +32,11 @@ test("srt: cues stay inside their own scene and a short cue is not dropped", () 
   assert.equal(times(text).length, 3);                      // the scene without narration adds nothing
 });
 
+test("a latin word is not cut in the middle of a japanese line", () => {
+  const [cue] = cues("指摘があれば作者の agent が直して push し、また自動でレビューされます。");
+  assert.ok(cue.split("\n").some((line) => /\bpush\b/.test(line)), cue);
+});
+
 test("stamp: hours, minutes, seconds and milliseconds", () => {
   assert.equal(stamp(0), "00:00:00,000");
   assert.equal(stamp(3723.0456), "01:02:03,046");

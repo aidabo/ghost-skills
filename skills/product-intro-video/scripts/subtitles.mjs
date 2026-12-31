@@ -29,6 +29,12 @@ export function cues(text, cjk = true) {
       const breakAt = cjk ? Math.max(rest.lastIndexOf("、", lineWidth - 1), rest.lastIndexOf("，", lineWidth - 1))
         : rest.lastIndexOf(" ", lineWidth);
       if (breakAt > lineWidth / 2) cut = breakAt + 1;
+      // never cut inside a latin word or number (e.g. "push"): move the cut to the word's start
+      else if (cjk && /[A-Za-z0-9]/.test(rest[cut - 1] ?? "") && /[A-Za-z0-9]/.test(rest[cut] ?? "")) {
+        let k = cut;
+        while (k > 0 && /[A-Za-z0-9._-]/.test(rest[k - 1])) k -= 1;
+        if (k > lineWidth / 2) cut = k;
+      }
       lines.push(rest.slice(0, cut).trim());
       rest = rest.slice(cut).trim();
     }
@@ -93,7 +99,10 @@ function main() {
       process.exit(64);
     }
     // libass scales fonts by video height / 288: pick the size that fits `width` characters on one line.
-    const size = Math.max(6, Math.round(((doc.width ?? 1080) / (width + 2)) * (288 / (doc.height ?? 1920)) * 1.4));  // 1.4: measured on a 1080x1920 frame
+      // px per character: fit `width` characters across, but on a wide frame stay at 4.5% of the height.
+    const W = doc.width ?? 1080, H = doc.height ?? 1920;
+    const px = Math.min(W / (width + 2), H * 0.045);
+    const size = Math.max(6, Math.round(px * (288 / H) * 1.4));  // libass scales by height / 288; 1.4 measured
     const style = `FontName=Noto Sans CJK JP,FontSize=${size},PrimaryColour=&H00FFFFFF,OutlineColour=&H00202020,`
       + "BorderStyle=1,Outline=2,Shadow=0,Alignment=2,MarginV=24";
     const srt = outFile.replace(/\\/g, "/").replace(/:/g, "\\:").replace(/'/g, "\\'");
