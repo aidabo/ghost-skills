@@ -12,14 +12,17 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 // Languages written without spaces get short lines (ko too: its glyphs are as wide as kana).
+// Sentences: after 。！？ (and !?), or for other languages after . ! ? followed by a space.
+export const splitSentences = (text, cjk = true) => String(text ?? "").replace(/\s+/g, " ").trim()
+  .split(cjk ? /(?<=[。！？!?])/ : /(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
+
 export const isCjk = (lang) => /^(ja|zh|ko)/.test(lang ?? "ja");
 const lineWidth_ = (cjk) => (cjk ? 22 : 40);   // characters per line that fit a 1080-wide frame at the burn size
 
 // Sentences, then lines of at most `width` characters, then cues of at most 2 lines.
 export function cues(text, cjk = true) {
   const lineWidth = lineWidth_(cjk);
-  const sentences = String(text ?? "").replace(/\s+/g, " ").trim()
-    .split(cjk ? /(?<=[。！？!?])/ : /(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
+  const sentences = splitSentences(text, cjk);
   const out = [];
   for (const sentence of sentences) {
     const lines = [];
@@ -58,10 +61,11 @@ export function srt(doc) {
   let start = 0;
   for (const scene of doc.scenes ?? []) {
     const length = (scene.frames ?? 0) / fps;
-    if (Array.isArray(scene.sentences) && scene.sentences.length) {
+    // Sentence times belong to voice/sN.wav; a face video plays its own (slowed) audio, so not there.
+    if (!scene.face && Array.isArray(scene.sentences) && scene.sentences.length) {
       // voicevox.mjs timed each sentence: show its cues while it is spoken (voice starts after the lead-in).
       const voiceStart = start + (doc.presenter?.leadFrames ?? 10) / fps;
-      const texts = String(scene.narration ?? "").split(/(?<=[。！？!?])/).map((x) => x.trim()).filter(Boolean);
+      const texts = splitSentences(scene.narration, cjk);
       texts.forEach((text, k) => {
         const time = scene.sentences[k];
         if (!time) return;

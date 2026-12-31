@@ -61,6 +61,18 @@ test("voicevox readings: speech is read when its sentences line up with narratio
   assert.deepEqual(readings({ narration: "A です。B です。", speech: "エーです。" }).map((r) => r.read), ["A です。", "B です。"]);
 });
 
+test("english sentences split at periods, so speech lines up and is read", async () => {
+  const { readings } = await import("../scripts/voicevox.mjs");
+  const r = readings({ narration: "Hello world. Goodbye now.", speech: "Hello world. Good bye now." }, "en");
+  assert.deepEqual(r.map((x) => x.read), ["Hello world.", "Good bye now."]);
+});
+
+test("srt: a face scene ignores voice sentence times", () => {
+  const doc = { fps: 30, lang: "ja", presenter: { leadFrames: 0 }, scenes: [
+    { frames: 300, face: "face/s1.mp4", narration: "顔の場面です。", sentences: [{ start: 4, end: 5 }] }] };
+  assert.doesNotMatch(srt(doc), /00:00:04,000/);
+});
+
 test("stamp: hours, minutes, seconds and milliseconds", () => {
   assert.equal(stamp(0), "00:00:00,000");
   assert.equal(stamp(3723.0456), "01:02:03,046");

@@ -8,7 +8,8 @@
 // and the sentences are joined with a short pause into voice/sN.wav. The scene gets `voice` and
 // `sentences` ([{ start, end }] in seconds from the start of its voice), which subtitles.mjs uses so each
 // subtitle shows while its sentence is spoken. `speech` is the text to read (e.g. English names in katakana)
-// and must have the same sentences as `narration` (the subtitle text); otherwise narration is read.
+// and must have the same sentences as `narration` (the subtitle text); otherwise narration is read (warned).
+// The times are for voice/sN.wav as written; a scene with `face` (lip sync from slowed voice) does not use them.
 //
 // --dict: one word per line, "surface accent [pronunciation]" (katakana, accent = position of the
 // high-to-low drop, 0 = flat), e.g. "エージェント 3". Registered words are read as one word with that accent
@@ -18,13 +19,17 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-export const sentences = (text) =>
-  String(text ?? "").split(/(?<=[。！？!?])/).map((s) => s.trim()).filter(Boolean);
+import { isCjk, splitSentences } from "./subtitles.mjs";
 
-// The text to read for each subtitle sentence: speech when it lines up with narration, else narration.
-export function readings(scene) {
-  const shown = sentences(scene.narration);
-  const spoken = sentences(scene.speech);
+// The text to read for each subtitle sentence: speech when it lines up with narration, else narration
+// (with a warning, so a katakana reading is never dropped silently).
+export function readings(scene, lang = "ja") {
+  const cjk = isCjk(lang);
+  const shown = splitSentences(scene.narration, cjk);
+  const spoken = splitSentences(scene.speech, cjk);
+  if (scene.speech && spoken.length !== shown.length) {
+    console.error(`warning: speech has ${spoken.length} sentences, narration ${shown.length}: reading narration`);
+  }
   return shown.map((text, i) => ({ text, read: spoken.length === shown.length ? spoken[i] : text }));
 }
 
@@ -65,7 +70,7 @@ async function main() {
   for (const [n, scene] of doc.scenes.entries()) {
     const parts = [];
     let t = 0;
-    for (const [k, { read }] of readings(scene).entries()) {
+    for (const [k, { read }] of readings(scene, doc.lang).entries()) {
       const query = await (await post(`/audio_query?speaker=${speaker}&text=${encodeURIComponent(read)}`)).json();
       Object.assign(query, { speedScale: speed, intonationScale: 1.15, prePhonemeLength: 0.1, postPhonemeLength: 0.1 });
       const wav = path.join(pub, "voice", "parts", `s${n + 1}_${k}.wav`);
