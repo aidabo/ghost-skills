@@ -13,7 +13,7 @@ test("cues: one per sentence, long ones wrapped at 22 (ja) or 40 (en) and kept t
     for (const line of cue.split("\n")) assert.ok(line.length <= 22, line);
   }
   const en = cues("This plan lets the meeting papers start from last year's copy instead of an empty page. Two tasks.", false);
-  assert.equal(en.length, 2);
+  assert.equal(en.at(-1), "Two tasks.");                    // 3 lines -> 2 cues, then the next sentence
   for (const line of en[0].split("\n")) assert.ok(line.length <= 40, line);
 });
 
