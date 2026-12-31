@@ -21,6 +21,16 @@ import { fileURLToPath } from "node:url";
 
 import { isCjk, splitSentences } from "./subtitles.mjs";
 
+// Text as it should be spoken: VOICEVOX makes a pause at every space ("CLI を" stops after CLI) and reads
+// "3 つ" as さん・つ, so spaces go and small counts are written as words (みっつ, ひとつめ).
+const TSU = ["", "ひと", "ふた", "みっ", "よっ", "いつ", "むっ", "なな", "やっ", "ここの"];
+export function readable(text) {
+  return String(text ?? "")
+    .replace(/([1-9])\s*つ(目?)/g, (_, n, me) => `${TSU[n]}${n === "9" ? "" : "つ"}${me ? "め" : ""}`.replace("ここのめ", "ここのつめ"))
+    // only spaces next to non-ASCII (Japanese etc.); "Hello world" keeps its space
+    .replace(/(?<=[^\x00-\x7F])\s+|\s+(?=[^\x00-\x7F])/g, "");
+}
+
 // The text to read for each subtitle sentence: speech when it lines up with narration, else narration
 // (with a warning, so a katakana reading is never dropped silently).
 export function readings(scene, lang = "ja") {
@@ -30,7 +40,7 @@ export function readings(scene, lang = "ja") {
   if (scene.speech && spoken.length !== shown.length) {
     console.error(`warning: speech has ${spoken.length} sentences, narration ${shown.length}: reading narration`);
   }
-  return shown.map((text, i) => ({ text, read: spoken.length === shown.length ? spoken[i] : text }));
+  return shown.map((text, i) => ({ text, read: readable(spoken.length === shown.length ? spoken[i] : text) }));
 }
 
 async function main() {

@@ -58,7 +58,7 @@ test("srt: with voicevox sentence times, each cue shows while its sentence is sp
 test("voicevox readings: speech is read when its sentences line up with narration", async () => {
   const { readings } = await import("../scripts/voicevox.mjs");
   assert.deepEqual(readings({ narration: "Claude です。終わり。", speech: "クロードです。終わり。" }).map((r) => r.read), ["クロードです。", "終わり。"]);
-  assert.deepEqual(readings({ narration: "A です。B です。", speech: "エーです。" }).map((r) => r.read), ["A です。", "B です。"]);
+  assert.deepEqual(readings({ narration: "A です。B です。", speech: "エーです。" }).map((r) => r.read), ["Aです。", "Bです。"]);
 });
 
 test("english sentences split at periods, so speech lines up and is read", async () => {
@@ -73,6 +73,14 @@ test("korean and japanese sentences both split", async () => {
   assert.deepEqual(splitSentences("v1.2 を使います。次です！"), ["v1.2 を使います。", "次です！"]);
   assert.deepEqual(splitSentences("本当!すごい?はい。"), ["本当!", "すごい?", "はい。"]);
   assert.deepEqual(splitSentences("What?!Really"), ["What?!Really"]);       // ascii after ! ? : not split
+});
+
+test("voicevox reads without pauses at spaces and says small counts as words", async () => {
+  const { readable } = await import("../scripts/voicevox.mjs");
+  assert.equal(readable("CLI を 3 つ 使います。"), "CLIをみっつ使います。");
+  assert.equal(readable("1 つ目、2つ目、9 つ目。"), "ひとつめ、ふたつめ、ここのつめ。");
+  assert.equal(readable("4 つ。"), "よっつ。");
+  assert.equal(readable("Hello world. agent workflow を使う。"), "Hello world. agent workflowを使う。");
 });
 
 test("srt: a face scene ignores voice sentence times", () => {
