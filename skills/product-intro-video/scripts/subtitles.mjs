@@ -33,7 +33,7 @@ export function cues(text, cjk = true) {
       else if (cjk && /[A-Za-z0-9]/.test(rest[cut - 1] ?? "") && /[A-Za-z0-9]/.test(rest[cut] ?? "")) {
         let k = cut;
         while (k > 0 && /[A-Za-z0-9._-]/.test(rest[k - 1])) k -= 1;
-        if (k > lineWidth / 2) cut = k;
+        if (k > 0) cut = k;                      // only a word longer than a whole line is split
       }
       lines.push(rest.slice(0, cut).trim());
       rest = rest.slice(cut).trim();

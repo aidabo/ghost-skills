@@ -37,6 +37,13 @@ test("a latin word is not cut in the middle of a japanese line", () => {
   assert.ok(cue.split("\n").some((line) => /\bpush\b/.test(line)), cue);
 });
 
+test("a long latin word early in the line moves to the next line whole", () => {
+  const lines = cues("設定は agent-workflow-config に書きます。")[0].split("\n");
+  assert.ok(lines.some((line) => line.includes("agent-workflow-config")), lines.join("|"));
+  const long = cues("x".repeat(30) + "。")[0].split("\n");  // a word longer than a line is the only one split
+  assert.equal(long[0].length, 22);
+});
+
 test("stamp: hours, minutes, seconds and milliseconds", () => {
   assert.equal(stamp(0), "00:00:00,000");
   assert.equal(stamp(3723.0456), "01:02:03,046");
