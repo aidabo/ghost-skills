@@ -1,6 +1,6 @@
 ---
 name: product-intro-video
-description: Make a narrated product or screen introduction video (紹介動画・画面の紹介動画・使い方の動画) with Remotion, including a cinematic whole-system-to-parts mode. Use for app walkthroughs, workflow architecture explainers, onboarding or promo videos with screenshots, diagrams, VOICEVOX/TTS narration, optional BGM, and visual QA.
+description: Make a narrated product or screen introduction video (紹介動画・画面の紹介動画・使い方の動画) with Remotion, including a cinematic whole-system-to-parts mode and a plan mode that explains the core of a plan (計画の説明動画). Use for app walkthroughs, workflow architecture explainers, onboarding or promo videos with screenshots, diagrams, VOICEVOX/TTS narration, optional BGM, and visual QA.
 ---
 
 # Product intro video
@@ -22,7 +22,7 @@ VIDEO_WORK_DIR=/absolute/path/to/video-work \
 
 ## Steps
 
-1. **Choose the visual mode.** Use screen mode for a UI walkthrough. Use cinematic mode for a system/workflow explanation; design the whole-system diagram before writing the part scenes. The scene order and audio must explain the same model. Detailed cinematic guidance: `references/cinematic.md`.
+1. **Choose the visual mode.** Use screen mode for a UI walkthrough. Use plan mode to explain the core of a plan document (計画の説明動画): draft the cards with `scripts/plan-scenes.mjs`, then follow `references/plan-explainer.md`. Use cinematic mode for a system/workflow explanation; design the whole-system diagram before writing the part scenes. The scene order and audio must explain the same model. Detailed cinematic guidance: `references/cinematic.md`.
 2. **Capture screens with Playwright (screen mode).** Log in, set the UI language, use a phone viewport (390x844 at device scale 3 gives 1170x2532 images), scroll and click to reach each state, and screenshot. Read credentials from a file or environment and never print them or put them in the conversation. Patterns and the click-before-shot helpers: `references/capture.md`.
 3. **Write the scenes JSON or composition data.** In screen mode, one document holds size, language, theme and the scene list (image, kicker, title, body, narration, voice/face paths, pan). Schema and example: `references/scenes-json.md`, `examples/scenes.sample.json`. In cinematic mode, keep scene durations and text in one typed data array and derive the composition total from it.
 4. **Narration to voice.** Use the project's TTS tool, or the local VOICEVOX Engine API (`/audio_query` then `/synthesis`) when a local voice is requested. Pick a speaker style deliberately; a low calm voice may need loudness normalisation and BGM ducking. For older viewers slow it slightly without changing pitch: `ffmpeg -i sN.wav -filter:a atempo=0.85 slow/sN.wav`.
