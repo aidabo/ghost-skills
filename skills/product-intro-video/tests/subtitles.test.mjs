@@ -44,6 +44,41 @@ test("a long latin word early in the line moves to the next line whole", () => {
   assert.equal(long[0].length, 22);
 });
 
+test("srt: with voicevox sentence times, each cue shows while its sentence is spoken", () => {
+  const doc = { fps: 30, lang: "ja", presenter: { leadFrames: 0 }, scenes: [
+    { frames: 300, narration: "はじめの文です。次の文です。", sentences: [{ start: 1, end: 3 }, { start: 5, end: 6 }] },
+    { frames: 60, narration: "以上。", sentences: [{ start: 0.5, end: 1.5 }] },
+  ] };
+  const text = srt(doc);
+  assert.match(text, /00:00:01,000 --> 00:00:03,000\nはじめの文です。/);
+  assert.match(text, /00:00:05,000 --> 00:00:06,000\n次の文です。/);
+  assert.match(text, /00:00:10,500 --> 00:00:11,500\n以上。/);    // second scene starts at 10 s
+});
+
+test("voicevox readings: speech is read when its sentences line up with narration", async () => {
+  const { readings } = await import("../scripts/voicevox.mjs");
+  assert.deepEqual(readings({ narration: "Claude です。終わり。", speech: "クロードです。終わり。" }).map((r) => r.read), ["クロードです。", "終わり。"]);
+  assert.deepEqual(readings({ narration: "A です。B です。", speech: "エーです。" }).map((r) => r.read), ["A です。", "B です。"]);
+});
+
+test("english sentences split at periods, so speech lines up and is read", async () => {
+  const { readings } = await import("../scripts/voicevox.mjs");
+  const r = readings({ narration: "Hello world. Goodbye now.", speech: "Hello world. Good bye now." }, "en");
+  assert.deepEqual(r.map((x) => x.read), ["Hello world.", "Good bye now."]);
+});
+
+test("korean and japanese sentences both split", async () => {
+  const { splitSentences } = await import("../scripts/subtitles.mjs");
+  assert.deepEqual(splitSentences("안녕하세요. 반갑습니다."), ["안녕하세요.", "반갑습니다."]);
+  assert.deepEqual(splitSentences("v1.2 を使います。次です！"), ["v1.2 を使います。", "次です！"]);
+});
+
+test("srt: a face scene ignores voice sentence times", () => {
+  const doc = { fps: 30, lang: "ja", presenter: { leadFrames: 0 }, scenes: [
+    { frames: 300, face: "face/s1.mp4", narration: "顔の場面です。", sentences: [{ start: 4, end: 5 }] }] };
+  assert.doesNotMatch(srt(doc), /00:00:04,000/);
+});
+
 test("stamp: hours, minutes, seconds and milliseconds", () => {
   assert.equal(stamp(0), "00:00:00,000");
   assert.equal(stamp(3723.0456), "01:02:03,046");

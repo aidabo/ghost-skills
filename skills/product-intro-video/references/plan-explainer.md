@@ -19,7 +19,7 @@ The viewer should come away knowing **why, what changes, when it is done, and ho
    - keep only what the plan says; do not add promises. If the plan is unclear, say so on the card instead of guessing
 3. **Optional diagram.** If the plan has a flow (mermaid), a card may show it as an image: render it to PNG
    (e.g. the `markdown-pdf-mermaid` skill) and use a normal shot scene (`img`) for that card.
-4. **Voice, durations, render, loudness, check** as in SKILL.md steps 4, 6-8. No presenter (lip sync) for plan videos.
+4. **Voice, durations, render, loudness, check** as in SKILL.md steps 4, 6-8 (voice with `voicevox.mjs`, one sentence at a time). No presenter (lip sync) for plan videos.
 5. **Burn subtitles** from the narration, so the video works without sound (a media runner can redo them later from the SRT):
 
    ```sh
