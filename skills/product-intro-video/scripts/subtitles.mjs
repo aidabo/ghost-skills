@@ -9,25 +9,15 @@
 // A media runner can later replace them (other language, other style) from the same SRT.
 import fs from "node:fs";
 import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
-const args = process.argv.slice(2);
-const opt = (name) => {
-  const i = args.indexOf(name);
-  return i >= 0 ? args[i + 1] : undefined;
-};
-const scenesFile = opt("--scenes");
-const outFile = opt("--out");
-if (!scenesFile || !outFile) {
-  console.error("usage: subtitles.mjs --scenes scenes.json --out video.srt [--burn in.mp4 out.mp4]");
-  process.exit(64);
-}
-const doc = JSON.parse(fs.readFileSync(scenesFile, "utf8"));
-const fps = doc.fps ?? 30;
-const cjk = /^(ja|zh)/.test(doc.lang ?? "ja");
-const width = cjk ? 22 : 40;                 // characters per line that fit a 1080-wide frame at the burn size
+// Languages written without spaces get short lines (ko too: its glyphs are as wide as kana).
+export const isCjk = (lang) => /^(ja|zh|ko)/.test(lang ?? "ja");
+const lineWidth_ = (cjk) => (cjk ? 22 : 40);   // characters per line that fit a 1080-wide frame at the burn size
 
 // Sentences, then lines of at most `width` characters, then cues of at most 2 lines.
-export function cues(text, lineWidth = width) {
+export function cues(text, cjk = true) {
+  const lineWidth = lineWidth_(cjk);
   const sentences = String(text ?? "").replace(/\s+/g, " ").trim()
     .split(cjk ? /(?<=[。！？!?])/ : /(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
   const out = [];
@@ -36,7 +26,7 @@ export function cues(text, lineWidth = width) {
     let rest = sentence;
     while (rest.length > lineWidth) {
       let cut = lineWidth;
-      const breakAt = cjk ? Math.max(rest.lastIndexOf("、", lineWidth), rest.lastIndexOf("，", lineWidth))
+      const breakAt = cjk ? Math.max(rest.lastIndexOf("、", lineWidth - 1), rest.lastIndexOf("，", lineWidth - 1))
         : rest.lastIndexOf(" ", lineWidth);
       if (breakAt > lineWidth / 2) cut = breakAt + 1;
       lines.push(rest.slice(0, cut).trim());
@@ -48,46 +38,70 @@ export function cues(text, lineWidth = width) {
   return out;
 }
 
-const stamp = (seconds) => {
+export const stamp = (seconds) => {
   const ms = Math.max(0, Math.round(seconds * 1000));
   const p = (n, w = 2) => String(n).padStart(w, "0");
   return `${p(Math.floor(ms / 3600000))}:${p(Math.floor(ms / 60000) % 60)}:${p(Math.floor(ms / 1000) % 60)},${p(ms % 1000, 3)}`;
 };
 
-const blocks = [];
-let start = 0;
-for (const scene of doc.scenes ?? []) {
-  const length = (scene.frames ?? 0) / fps;
-  const parts = cues(scene.narration);
-  const total = parts.reduce((n, c) => n + c.length, 0);
-  // Leave a little air at both ends so a cue never spans the cut between cards.
-  const pad = Math.min(0.3, length / 10);
-  let t = start + pad;
-  const per = (length - 2 * pad) / Math.max(1, total);
-  for (const part of parts) {
-    const next = t + per * part.length;
-    if (next - t >= 0.4) blocks.push(`${blocks.length + 1}\n${stamp(t)} --> ${stamp(next)}\n${part}\n`);
-    t = next;
+// SRT text for a scenes document: cues share each scene's time and never cross into the next scene.
+export function srt(doc) {
+  const fps = doc.fps ?? 30;
+  const cjk = isCjk(doc.lang);
+  const blocks = [];
+  let start = 0;
+  for (const scene of doc.scenes ?? []) {
+    const length = (scene.frames ?? 0) / fps;
+    const parts = cues(scene.narration, cjk);
+    const total = parts.reduce((n, c) => n + c.length, 0);
+    // Leave a little air at both ends so a cue never spans the cut between cards.
+    const pad = Math.min(0.3, length / 10);
+    let t = start + pad;
+    const per = (length - 2 * pad) / Math.max(1, total);
+    for (const part of parts) {
+      const next = t + per * part.length;
+      if (next > t) blocks.push(`${blocks.length + 1}\n${stamp(t)} --> ${stamp(next)}\n${part}\n`);
+      t = next;
+    }
+    start += length;
   }
-  start += length;
+  return blocks.join("\n");
 }
-fs.writeFileSync(outFile, blocks.join("\n"));
-console.error(`${blocks.length} cues -> ${outFile}`);
 
-const burn = args.indexOf("--burn");
-if (burn >= 0) {
-  const [input, output] = args.slice(burn + 1, burn + 3);
-  if (!input || !output) {
-    console.error("--burn needs <in.mp4> <out.mp4>");
+function main() {
+  const args = process.argv.slice(2);
+  const opt = (name) => {
+    const i = args.indexOf(name);
+    return i >= 0 ? args[i + 1] : undefined;
+  };
+  const scenesFile = opt("--scenes");
+  const outFile = opt("--out");
+  if (!scenesFile || !outFile) {
+    console.error("usage: subtitles.mjs --scenes scenes.json --out video.srt [--burn in.mp4 out.mp4]");
     process.exit(64);
   }
-  // libass scales fonts by video height / 288: pick the size that fits `width` characters on one line.
-  const size = Math.max(6, Math.round(((doc.width ?? 1080) / (width + 2)) * (288 / (doc.height ?? 1920)) * 1.4));  // 1.4: measured on a 1080x1920 frame
-  const style = `FontName=Noto Sans CJK JP,FontSize=${size},PrimaryColour=&H00FFFFFF,OutlineColour=&H00202020,`
-    + "BorderStyle=1,Outline=2,Shadow=0,Alignment=2,MarginV=24";
-  const srt = outFile.replace(/\\/g, "/").replace(/:/g, "\\:").replace(/'/g, "\\'");
-  const run = spawnSync("ffmpeg", ["-y", "-hide_banner", "-loglevel", "error", "-i", input,
-    "-vf", `subtitles='${srt}':force_style='${style}'`, "-c:a", "copy", output], { stdio: "inherit" });
-  if (run.status !== 0) process.exit(run.status ?? 1);
-  console.error(`burned -> ${output}`);
+  const doc = JSON.parse(fs.readFileSync(scenesFile, "utf8"));
+  const text = srt(doc);
+  fs.writeFileSync(outFile, text);
+  console.error(`${text ? text.split("\n\n").length : 0} cues -> ${outFile}`);
+  const width = lineWidth_(isCjk(doc.lang));
+  const burn = args.indexOf("--burn");
+  if (burn >= 0) {
+    const [input, output] = args.slice(burn + 1, burn + 3);
+    if (!input || !output) {
+      console.error("--burn needs <in.mp4> <out.mp4>");
+      process.exit(64);
+    }
+    // libass scales fonts by video height / 288: pick the size that fits `width` characters on one line.
+    const size = Math.max(6, Math.round(((doc.width ?? 1080) / (width + 2)) * (288 / (doc.height ?? 1920)) * 1.4));  // 1.4: measured on a 1080x1920 frame
+    const style = `FontName=Noto Sans CJK JP,FontSize=${size},PrimaryColour=&H00FFFFFF,OutlineColour=&H00202020,`
+      + "BorderStyle=1,Outline=2,Shadow=0,Alignment=2,MarginV=24";
+    const srt = outFile.replace(/\\/g, "/").replace(/:/g, "\\:").replace(/'/g, "\\'");
+    const run = spawnSync("ffmpeg", ["-y", "-hide_banner", "-loglevel", "error", "-i", input,
+      "-vf", `subtitles='${srt}':force_style='${style}'`, "-c:a", "copy", output], { stdio: "inherit" });
+    if (run.status !== 0) process.exit(run.status ?? 1);
+    console.error(`burned -> ${output}`);
+  }
 }
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === fs.realpathSync(process.argv[1])) main();

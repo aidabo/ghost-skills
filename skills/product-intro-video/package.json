@@ -13,6 +13,7 @@
     "check-frames": "node scripts/check-frames.mjs",
     "plan-scenes": "node scripts/plan-scenes.mjs",
     "subtitles": "node scripts/subtitles.mjs",
+    "test": "node --test tests/",
     "patch-port": "node scripts/patch-remotion-port.mjs"
   },
   "dependencies": {

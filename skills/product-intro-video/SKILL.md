@@ -35,6 +35,6 @@ VIDEO_WORK_DIR=/absolute/path/to/video-work \
 
 - Remotion is not MIT: its license is free for individuals and small companies but needs a company license for larger for-profit organisations. Confirm it applies before using this for a client or a larger organisation.
 - File names follow scene numbers (`voice/sN.wav`, `face/sN.mp4` for scene N); see `references/scenes-json.md`.
-- Subtitles: do not burn them in by default. A media job can add them later per language, and burned text cannot be removed.
+- Subtitles: do not burn them in by default. A media job can add them later per language, and burned text cannot be removed. Exception: plan mode burns them (`scripts/subtitles.mjs`), because plan videos are often watched without sound; the SRT is kept so a media runner can redo them.
 - For quick iterations render a range: `--frames 0-299`.
 - Costs, consent, tenant boundaries and environment pitfalls: `references/pitfalls.md`. Read it before step 3 the first time.
