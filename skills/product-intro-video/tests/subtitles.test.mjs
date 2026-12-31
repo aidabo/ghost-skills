@@ -67,6 +67,12 @@ test("english sentences split at periods, so speech lines up and is read", async
   assert.deepEqual(r.map((x) => x.read), ["Hello world.", "Good bye now."]);
 });
 
+test("korean and japanese sentences both split", async () => {
+  const { splitSentences } = await import("../scripts/subtitles.mjs");
+  assert.deepEqual(splitSentences("안녕하세요. 반갑습니다."), ["안녕하세요.", "반갑습니다."]);
+  assert.deepEqual(splitSentences("v1.2 を使います。次です！"), ["v1.2 を使います。", "次です！"]);
+});
+
 test("srt: a face scene ignores voice sentence times", () => {
   const doc = { fps: 30, lang: "ja", presenter: { leadFrames: 0 }, scenes: [
     { frames: 300, face: "face/s1.mp4", narration: "顔の場面です。", sentences: [{ start: 4, end: 5 }] }] };

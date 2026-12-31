@@ -12,9 +12,10 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 // Languages written without spaces get short lines (ko too: its glyphs are as wide as kana).
-// Sentences: after 。！？ (and !?), or for other languages after . ! ? followed by a space.
-export const splitSentences = (text, cjk = true) => String(text ?? "").replace(/\s+/g, " ").trim()
-  .split(cjk ? /(?<=[。！？!?])/ : /(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
+// Sentences, the same for every language: after 。！？, or after . ! ? followed by a space
+// (Korean and English use periods; "v1.2" or "agent-workflow.md" has no space and stays whole).
+export const splitSentences = (text) => String(text ?? "").replace(/\s+/g, " ").trim()
+  .split(/(?<=[。！？])|(?<=[.!?])\s+/).map((s) => (s ?? "").trim()).filter(Boolean);
 
 export const isCjk = (lang) => /^(ja|zh|ko)/.test(lang ?? "ja");
 const lineWidth_ = (cjk) => (cjk ? 22 : 40);   // characters per line that fit a 1080-wide frame at the burn size
