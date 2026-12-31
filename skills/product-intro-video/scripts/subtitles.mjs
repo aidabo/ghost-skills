@@ -58,6 +58,25 @@ export function srt(doc) {
   let start = 0;
   for (const scene of doc.scenes ?? []) {
     const length = (scene.frames ?? 0) / fps;
+    if (Array.isArray(scene.sentences) && scene.sentences.length) {
+      // voicevox.mjs timed each sentence: show its cues while it is spoken (voice starts after the lead-in).
+      const voiceStart = start + (doc.presenter?.leadFrames ?? 10) / fps;
+      const texts = String(scene.narration ?? "").split(/(?<=[。！？!?])/).map((x) => x.trim()).filter(Boolean);
+      texts.forEach((text, k) => {
+        const time = scene.sentences[k];
+        if (!time) return;
+        const parts = cues(text, cjk);
+        const chars = parts.reduce((n, c) => n + c.length, 0) || 1;
+        let t = voiceStart + time.start;
+        for (const part of parts) {
+          const next = t + ((time.end - time.start) * part.length) / chars;
+          blocks.push(`${blocks.length + 1}\n${stamp(t)} --> ${stamp(next)}\n${part}\n`);
+          t = next;
+        }
+      });
+      start += length;
+      continue;
+    }
     const parts = cues(scene.narration, cjk);
     const total = parts.reduce((n, c) => n + c.length, 0);
     // Leave a little air at both ends so a cue never spans the cut between cards.

@@ -35,6 +35,8 @@ Scene fields:
 | `pan` | 0..1 share of the screenshot's hidden height to scroll through (default 0.08) |
 | `narration` | the spoken text; not rendered, kept so the script and scenes stay together |
 | `voice` | narration audio; played only when there is no `face` |
+| `speech` | optional text to read instead of `narration` (e.g. English names in katakana); same sentences as `narration` |
+| `sentences` | written by `voicevox.mjs`: `[{start, end}]` seconds of each sentence in `voice`; `subtitles.mjs` shows each sentence's subtitle while it is spoken |
 | `face` | talking-head video; its own audio is played (see pitfalls: Wan3 drift) |
 | `frames` | scene length; `durations.mjs` fills it from `face` or `voice` |
 

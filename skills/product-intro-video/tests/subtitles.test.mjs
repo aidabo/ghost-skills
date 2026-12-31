@@ -44,6 +44,23 @@ test("a long latin word early in the line moves to the next line whole", () => {
   assert.equal(long[0].length, 22);
 });
 
+test("srt: with voicevox sentence times, each cue shows while its sentence is spoken", () => {
+  const doc = { fps: 30, lang: "ja", presenter: { leadFrames: 0 }, scenes: [
+    { frames: 300, narration: "はじめの文です。次の文です。", sentences: [{ start: 1, end: 3 }, { start: 5, end: 6 }] },
+    { frames: 60, narration: "以上。", sentences: [{ start: 0.5, end: 1.5 }] },
+  ] };
+  const text = srt(doc);
+  assert.match(text, /00:00:01,000 --> 00:00:03,000\nはじめの文です。/);
+  assert.match(text, /00:00:05,000 --> 00:00:06,000\n次の文です。/);
+  assert.match(text, /00:00:10,500 --> 00:00:11,500\n以上。/);    // second scene starts at 10 s
+});
+
+test("voicevox readings: speech is read when its sentences line up with narration", async () => {
+  const { readings } = await import("../scripts/voicevox.mjs");
+  assert.deepEqual(readings({ narration: "Claude です。終わり。", speech: "クロードです。終わり。" }).map((r) => r.read), ["クロードです。", "終わり。"]);
+  assert.deepEqual(readings({ narration: "A です。B です。", speech: "エーです。" }).map((r) => r.read), ["A です。", "B です。"]);
+});
+
 test("stamp: hours, minutes, seconds and milliseconds", () => {
   assert.equal(stamp(0), "00:00:00,000");
   assert.equal(stamp(3723.0456), "01:02:03,046");
