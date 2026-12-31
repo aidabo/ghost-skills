@@ -74,7 +74,8 @@ test("korean and japanese sentences both split", async () => {
   assert.deepEqual(splitSentences("本当!すごい?はい。"), ["本当!", "すごい?", "はい。"]);
   assert.deepEqual(splitSentences("What?!Really"), ["What?!Really"]);
   assert.deepEqual(splitSentences("“Really!” he said."), ["“Really!” he said."]);   // closing quote stays
-  assert.deepEqual(splitSentences("本当!…すごい!」と言う。"), ["本当!…すごい!」と言う。"]);       // ascii after ! ? : not split
+  assert.deepEqual(splitSentences("本当!…すごい!」と言う。"), ["本当!…すごい!」と言う。"]);       // … and a closing bracket stay
+  assert.deepEqual(splitSentences("本当!「すごい」"), ["本当!", "「すごい」"]);         // an opening bracket starts the next
 });
 
 test("voicevox reads without pauses at spaces and says small counts as words", async () => {
