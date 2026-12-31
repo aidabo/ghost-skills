@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { cues, srt, stamp } from "../scripts/subtitles.mjs";
+
+const times = (text) => [...text.matchAll(/(\d\d):(\d\d):(\d\d),(\d\d\d) --> (\d\d):(\d\d):(\d\d),(\d\d\d)/g)]
+  .map((m) => [0, 4].map((o) => +m[1 + o] * 3600 + +m[2 + o] * 60 + +m[3 + o] + +m[4 + o] / 1000));
+
+test("cues: one per sentence, long ones wrapped at 22 (ja) or 40 (en) and kept to 2 lines", () => {
+  assert.deepEqual(cues("短い文です。次の文です。"), ["短い文です。", "次の文です。"]);
+  const long = cues("この計画では、会議の資料を毎年ゼロから作らず、去年の資料をもとに作れるようにします。それから先も同じ形で続けられるように、手順を残します。");
+  for (const cue of long) {
+    assert.ok(cue.split("\n").length <= 2, cue);
+    for (const line of cue.split("\n")) assert.ok(line.length <= 22, line);
+  }
+  const en = cues("This plan lets the meeting papers start from last year's copy instead of an empty page. Two tasks.", false);
+  assert.equal(en.at(-1), "Two tasks.");                    // 3 lines -> 2 cues, then the next sentence
+  for (const line of en[0].split("\n")) assert.ok(line.length <= 40, line);
+});
+
+test("srt: cues stay inside their own scene and a short cue is not dropped", () => {
+  const doc = { fps: 30, lang: "ja", scenes: [
+    { frames: 300, narration: "とても長い説明の文がここにあり、時間のほとんどを使います。はい。" },
+    { frames: 90, narration: "以上です。" },
+    { frames: 60 },
+  ] };
+  const text = srt(doc);
+  assert.match(text, /\nはい。\n/);                       // short cue kept
+  assert.match(text, /\n以上です。\n/);
+  const [a, b, c] = times(text);
+  assert.ok(a[0] >= 0 && a[1] <= b[0] && b[1] <= 10, "first scene ends by 10 s");
+  assert.ok(c[0] >= 10 && c[1] <= 13, "second scene is 10-13 s");
+  assert.equal(times(text).length, 3);                      // the scene without narration adds nothing
+});
+
+test("a latin word is not cut in the middle of a japanese line", () => {
+  const [cue] = cues("指摘があれば作者の agent が直して push し、また自動でレビューされます。");
+  assert.ok(cue.split("\n").some((line) => /\bpush\b/.test(line)), cue);
+});
+
+test("a long latin word early in the line moves to the next line whole", () => {
+  const lines = cues("設定は agent-workflow-config に書きます。")[0].split("\n");
+  assert.ok(lines.some((line) => line.includes("agent-workflow-config")), lines.join("|"));
+  const long = cues("x".repeat(30) + "。")[0].split("\n");  // a word longer than a line is the only one split
+  assert.equal(long[0].length, 22);
+});
+
+test("stamp: hours, minutes, seconds and milliseconds", () => {
+  assert.equal(stamp(0), "00:00:00,000");
+  assert.equal(stamp(3723.0456), "01:02:03,046");
+});
+
+test("korean is wrapped like japanese", () => {
+  assert.equal(srt({ fps: 30, lang: "ko", scenes: [{ frames: 300, narration: "가".repeat(30) + "." }] }).split("\n")[2].length, 22);
+});
