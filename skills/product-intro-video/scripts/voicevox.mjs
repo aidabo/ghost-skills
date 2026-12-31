@@ -23,10 +23,10 @@ import { isCjk, splitSentences } from "./subtitles.mjs";
 
 // Text as it should be spoken: VOICEVOX makes a pause at every space ("CLI を" stops after CLI) and reads
 // "3 つ" as さん・つ, so spaces go and small counts are written as words (みっつ, ひとつめ).
-const TSU = ["", "ひと", "ふた", "みっ", "よっ", "いつ", "むっ", "なな", "やっ", "ここの"];
+const TSU = ["", "ひとつ", "ふたつ", "みっつ", "よっつ", "いつつ", "むっつ", "ななつ", "やっつ", "ここのつ"];
 export function readable(text) {
   return String(text ?? "")
-    .replace(/([1-9])\s*つ(目?)/g, (_, n, me) => `${TSU[n]}${n === "9" ? "" : "つ"}${me ? "め" : ""}`.replace("ここのめ", "ここのつめ"))
+    .replace(/([1-9])\s*つ(目?)/g, (_, n, me) => `${TSU[n]}${me ? "め" : ""}`)
     // only spaces next to non-ASCII (Japanese etc.); "Hello world" keeps its space
     .replace(/(?<=[^\x00-\x7F])\s+|\s+(?=[^\x00-\x7F])/g, "");
 }

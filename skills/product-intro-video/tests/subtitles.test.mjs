@@ -80,6 +80,7 @@ test("voicevox reads without pauses at spaces and says small counts as words", a
   assert.equal(readable("CLI を 3 つ 使います。"), "CLIをみっつ使います。");
   assert.equal(readable("1 つ目、2つ目、9 つ目。"), "ひとつめ、ふたつめ、ここのつめ。");
   assert.equal(readable("4 つ。"), "よっつ。");
+  assert.equal(readable("9 つ。5つ。"), "ここのつ。いつつ。");
   assert.equal(readable("Hello world. agent workflow を使う。"), "Hello world. agent workflowを使う。");
 });
 
