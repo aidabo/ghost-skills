@@ -20,6 +20,13 @@ The viewer should come away knowing **why, what changes, when it is done, and ho
 3. **Optional diagram.** If the plan has a flow (mermaid), a card may show it as an image: render it to PNG
    (e.g. the `markdown-pdf-mermaid` skill) and use a normal shot scene (`img`) for that card.
 4. **Voice, durations, render, loudness, check** as in SKILL.md steps 4, 6-8. No presenter (lip sync) for plan videos.
+5. **Burn subtitles** from the narration, so the video works without sound (a media runner can redo them later from the SRT):
+
+   ```sh
+   node <skill-dir>/scripts/subtitles.mjs --scenes scenes.json --out plan.srt --burn render.mp4 plan.mp4
+   ```
+
+   Run it after `durations` (cue times come from each scene's frames). Check one frame per card: at most 2 lines, inside the frame, not over the card text.
 
 ## Keep out
 

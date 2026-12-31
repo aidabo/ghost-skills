@@ -44,6 +44,7 @@ function sections(text) {
 function points(lines, max = 3, width = 34) {
   const clean = (s) => s.replace(/`([^`]*)`/g, "$1").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/\*\*|__|\*/g, "").replace(/^\s*(?:[-*+]|\d+[.)])\s+/, "").replace(/\|/g, " ").trim();
+  lines = lines.filter((l) => !/^\s*#{1,6}\s/.test(l));   // ### sub-headings are not points
   const items = lines.filter((l) => /^\s*(?:[-*+]|\d+[.)])\s+/.test(l)).map(clean).filter(Boolean);
   const source = items.length ? items
     : lines.join(" ").split(/(?<=[。.!?！？])\s*/).map(clean).filter((s) => s && !s.startsWith("```"));
@@ -59,19 +60,25 @@ const KEYS = {
 const planText = fs.readFileSync(planFile, "utf8");
 const all = sections(planText);
 const find = (key) => all.find((s) => KEYS[key].test(s.heading));
-const titleLine = (planText.match(/^#\s+(.+)$/m) || [, path.basename(path.dirname(planFile))])[1]
+const outsideFences = planText.split("\n").filter((l, i, a) =>
+  a.slice(0, i).filter((x) => /^\s*(```|~~~)/.test(x)).length % 2 === 0 && !/^\s*(```|~~~)/.test(l)).join("\n");
+const titleLine = (outsideFences.match(/^#\s+(.+)$/m) || [, path.basename(path.resolve(path.dirname(planFile)))])[1]
   .replace(/^plan\s*[:：]\s*/i, "");
 
 const ja = lang.startsWith("ja");
 const L = ja
   ? { kicker: ["目的", "何を変えるか", "完了の条件", "作業の流れ", "気をつけること"], end: "以上が計画の要点です", tasks: (n) => `${n} つの task で進めます` }
-  : { kicker: ["Why", "What changes", "Done when", "Tasks", "Watch out"], end: "That is the plan", tasks: (n) => `${n} tasks` };
+  : { kicker: ["Why", "What changes", "Done when", "Tasks", "Watch out"], end: "That is the plan",
+      tasks: (n) => (n === 1 ? "1 task" : `${n} tasks`) };
+// Join spoken points with one sentence mark each (no "。。" or ".." when a point already ends with one).
+const stop = ja ? "。" : ". ";
+const speak = (parts) => parts.map((p) => p.replace(/[。．.！？!?]+$/, "")).join(stop) + stop.trim();
 
 const scenes = [{ type: "title", title: titleLine, body: ja ? "計画の要点" : "Plan in brief", narration: titleLine }];
 const add = (kicker, lines) => {
   const p = points(lines);
   if (!p.length) return;
-  scenes.push({ type: "title", kicker, title: kicker, body: p.join("\n"), narration: p.join(ja ? "。" : ". ") });
+  scenes.push({ type: "title", kicker, title: kicker, body: p.join("\n"), narration: speak(p) });
 };
 for (const [i, key] of ["purpose", "change", "done"].entries()) {
   const s = find(key);
@@ -82,7 +89,7 @@ if (fs.existsSync(taskFile)) {
   if (tasks.length) {
     const shown = tasks.slice(0, 5);
     scenes.push({ type: "title", kicker: L.kicker[3], title: L.tasks(tasks.length), body: shown.join("\n"),
-      narration: `${L.tasks(tasks.length)}。${shown.join("、")}` });
+      narration: speak([L.tasks(tasks.length), shown.join(ja ? "、" : ", ")]) });
   }
 }
 const risk = find("risk");
