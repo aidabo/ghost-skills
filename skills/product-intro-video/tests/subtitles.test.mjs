@@ -71,6 +71,8 @@ test("korean and japanese sentences both split", async () => {
   const { splitSentences } = await import("../scripts/subtitles.mjs");
   assert.deepEqual(splitSentences("안녕하세요. 반갑습니다."), ["안녕하세요.", "반갑습니다."]);
   assert.deepEqual(splitSentences("v1.2 を使います。次です！"), ["v1.2 を使います。", "次です！"]);
+  assert.deepEqual(splitSentences("本当!すごい?はい。"), ["本当!", "すごい?", "はい。"]);
+  assert.deepEqual(splitSentences("What?!Really"), ["What?!Really"]);       // ascii after ! ? : not split
 });
 
 test("srt: a face scene ignores voice sentence times", () => {
