@@ -1,3 +1,5 @@
 interface:
   display_name: "Product Intro Video"
   short_description: "Narrated walkthrough videos from app screenshots"
+policy:
+  allow_implicit_invocation: false
